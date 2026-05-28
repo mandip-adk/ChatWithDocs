@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PDF Chatbot</title>
+</head>
+<body>
+
+    <h1>Upload PDF</h1>
+
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit">Upload</button>
+    </form>
+
+    <hr>
+
+    <h2>Uploaded Documents</h2>
+
+    <ul>
+        {% for doc in documents %}
+            <li>
+                {{ doc.title }}
+            </li>
+        {% endfor %}
+    </ul>
+
+</body>
+</html>
+

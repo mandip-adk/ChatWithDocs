@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat with PDF</title>
+</head>
+<body>
+
+    <h1>Ask Questions From PDF</h1>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <input type="text" name="question" placeholder="Ask question..." required>
+
+        <button type="submit">Ask</button>
+    </form>
+
+    {% if answer %}
+        <hr>
+
+        <h3>Answer:</h3>
+
+        <p>{{ answer }}</p>
+    {% endif %}
+
+</body>
+</html>
