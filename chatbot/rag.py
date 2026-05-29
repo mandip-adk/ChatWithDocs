@@ -1,12 +1,13 @@
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain_community.document_loaders import PyPDFLoader
-from langchain_google_genai import ChatGoogleGenerativeAI
-
-
 
 import os
+import shutil
+
+from langchain_community.document_loaders import PyPDFLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain_community.vectorstores import FAISS
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_google_genai import ChatGoogleGenerativeAI
+
 
 from dotenv import load_dotenv
 
@@ -17,8 +18,13 @@ GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
 
 def process_pdf(pdf_path):
 
+    # Delete old FAISS index first
+    if os.path.exists("faiss_index"):
+        shutil.rmtree("faiss_index")
+
     # Load PDF
     loader = PyPDFLoader(pdf_path)
+
     documents = loader.load()
 
     # Split text
@@ -31,10 +37,10 @@ def process_pdf(pdf_path):
 
     # Create embeddings
     embeddings = HuggingFaceEmbeddings(
-    model_name="sentence-transformers/all-MiniLM-L6-v2"
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-    # Store vectors
+    # Create vector DB
     vectorstore = FAISS.from_documents(docs, embeddings)
 
     # Save locally
@@ -42,25 +48,51 @@ def process_pdf(pdf_path):
 
     return "PDF processed successfully"
 
+
 def ask_question(question):
+
+    # Check if FAISS exists
+    if not os.path.exists("faiss_index"):
+
+        return {
+            "answer": "No document uploaded.",
+            "sources": []
+        }
 
     # Load embeddings
     embeddings = HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-    # Load FAISS DB
+    # Load vector DB
     vectorstore = FAISS.load_local(
         "faiss_index",
         embeddings,
         allow_dangerous_deserialization=True
     )
 
-    # Similar chunks
+    # Search relevant chunks
     docs = vectorstore.similarity_search(question, k=3)
 
     # Combine context
-    context = "\n\n".join([doc.page_content for doc in docs])
+    context = "\n\n".join(
+        [doc.page_content for doc in docs]
+    )
+
+    # Collect source pages
+    sources = []
+
+    for doc in docs:
+
+        page = doc.metadata.get("page", "Unknown")
+
+        if isinstance(page, int):
+            sources.append(f"Page {page + 1}")
+        else:
+            sources.append("Unknown Page")
+
+    # Remove duplicates
+    sources = list(set(sources))
 
     # Gemini model
     model = ChatGoogleGenerativeAI(
@@ -83,5 +115,9 @@ def ask_question(question):
     # Generate answer
     response = model.invoke(prompt)
 
-    return response.content
+    return {
+        "answer": response.content,
+        "sources": sources
+    }
+
 

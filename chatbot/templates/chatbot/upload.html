@@ -1,31 +1,127 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>PDF Chatbot</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatWithDocs</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
 
-    <h1>Upload PDF</h1>
+<body class="bg-slate-950 text-white min-h-screen">
 
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
+    <div class="max-w-6xl mx-auto px-6 py-10">
 
-        <button type="submit">Upload</button>
-    </form>
+        <!-- Navbar -->
+        <div class="flex items-center justify-between mb-10">
 
-    <hr>
+            <h1 class="text-3xl font-bold text-cyan-400">
+                ChatWithDocs
+            </h1>
 
-    <h2>Uploaded Documents</h2>
+            <a href="/chat/"
+               class="bg-cyan-500 hover:bg-cyan-600 transition px-5 py-2 rounded-lg font-semibold">
+                Open Chat
+            </a>
+        </div>
 
-    <ul>
-        {% for doc in documents %}
-            <li>
-                {{ doc.title }}
-            </li>
-        {% endfor %}
-    </ul>
+        <!-- Hero Section -->
+        <div class="grid md:grid-cols-2 gap-10 items-center">
+
+            <!-- Left Content -->
+            <div>
+
+                <h2 class="text-5xl font-bold leading-tight mb-6">
+                    Chat With Your
+                    <span class="text-cyan-400">
+                        Documents
+                    </span>
+                </h2>
+
+                <p class="text-slate-300 text-lg leading-relaxed mb-8">
+                    Upload PDFs and ask questions related to documents
+                    and get answers using Gemini AI.
+                </p>
+
+                <div class="flex gap-4">
+
+                    <div class="bg-slate-900 border border-slate-800 px-5 py-3 rounded-xl">
+                        <p class="text-cyan-400 font-semibold">
+                            AI Powered
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900 border border-slate-800 px-5 py-3 rounded-xl">
+                        <p class="text-cyan-400 font-semibold">
+                            RAG Search
+                        </p>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Upload Card -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+
+                <h3 class="text-2xl font-bold mb-6 text-cyan-400">
+                    Upload Document
+                </h3>
+
+                <form method="POST"
+                      enctype="multipart/form-data"
+                      class="space-y-5">
+
+                    {% csrf_token %}
+
+                    <!-- Title -->
+                    <div>
+
+                        <label class="block mb-2 text-slate-300">
+                            Document Title
+                        </label>
+
+                        <input type="text"
+                               name="title"
+                               placeholder="Enter document title"
+                               required
+                               class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none rounded-xl px-4 py-3 text-white placeholder-slate-500">
+                    </div>
+
+                    <!-- File -->
+                    <div>
+
+                        <label class="block mb-2 text-slate-300">
+                            Upload PDF
+                        </label>
+
+                        <input type="file"
+                               name="file"
+                               accept=".pdf"
+                               required
+                               class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-white
+                                      file:mr-4
+                                      file:py-2
+                                      file:px-4
+                                      file:rounded-lg
+                                      file:border-0
+                                      file:bg-cyan-500
+                                      file:text-white
+                                      hover:file:bg-cyan-600">
+                    </div>
+
+                    <!-- Submit -->
+                    <button type="submit"
+                            class="w-full bg-cyan-500 hover:bg-cyan-600 transition py-3 rounded-xl font-bold text-lg">
+
+                        Upload & Process
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
 
 </body>
 </html>
+
 

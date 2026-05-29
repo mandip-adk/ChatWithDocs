@@ -1,27 +1,255 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Chat with PDF</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatWithDocs</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
 
-    <h1>Ask Questions From PDF</h1>
+<body class="bg-slate-950 text-white min-h-screen">
 
-    <form method="POST">
-        {% csrf_token %}
+    <div class="max-w-6xl mx-auto px-6 py-8">
 
-        <input type="text" name="question" placeholder="Ask question..." required>
+        <!-- Navbar -->
+        <div class="flex items-center justify-between mb-8">
 
-        <button type="submit">Ask</button>
-    </form>
+            <a href="/"
+               class="text-3xl font-bold text-cyan-400">
+                ChatWithDocs
+            </a>
 
-    {% if answer %}
-        <hr>
+            <a href="/"
+               class="bg-slate-900 border border-slate-700 hover:border-cyan-400 transition px-5 py-2 rounded-xl">
+                Upload New PDF
+            </a>
+        </div>
 
-        <h3>Answer:</h3>
+        <!-- Header -->
+        <div class="text-center mb-10">
 
-        <p>{{ answer }}</p>
-    {% endif %}
+            <h1 class="text-5xl font-bold mb-4">
+                AI Document Assistant
+            </h1>
 
+            <p class="text-slate-400 text-lg">
+                Ask questions from your uploaded documents.
+            </p>
+        </div>
+
+        <!-- Chat Box -->
+        <div class="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-6">
+
+            <!-- Messages -->
+            <div id="chat-box"
+                 class="space-y-8 h-[600px] overflow-y-auto pr-2 mb-6">
+
+                <!-- Welcome Message -->
+                <div class="flex justify-start">
+
+                    <div class="bg-slate-950 border border-slate-700 px-6 py-5 rounded-2xl max-w-3xl">
+
+                        <p class="font-semibold text-cyan-400 mb-3">
+                            ChatWithDocs AI
+                        </p>
+
+                        <p class="text-slate-300 leading-relaxed">
+                            Upload a PDF and ask anything about it.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="loading"
+                 class="hidden mb-6">
+
+                <div class="bg-slate-950 border border-slate-700 px-6 py-4 rounded-2xl inline-block">
+
+                    <p class="text-cyan-400 font-semibold animate-pulse">
+                        Thinking...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Input -->
+            <form id="chat-form"
+                  class="flex gap-4">
+
+                {% csrf_token %}
+
+                <input type="text"
+                       id="question"
+                       name="question"
+                       required
+                       autocomplete="off"
+                       placeholder="Ask something from your documents..."
+                       class="flex-1 bg-slate-950 border border-slate-700 focus:border-cyan-400 outline-none rounded-2xl px-5 py-4 text-white placeholder-slate-500">
+
+                <button type="submit"
+                        class="bg-cyan-500 hover:bg-cyan-600 transition px-8 rounded-2xl font-semibold">
+
+                    Ask
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+
+        const form = document.getElementById('chat-form');
+        const chatBox = document.getElementById('chat-box');
+        const loading = document.getElementById('loading');
+
+        function scrollToBottom() {
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        form.addEventListener('submit', async function(e) {
+
+            e.preventDefault();
+
+            const questionInput = document.getElementById('question');
+
+            const question = questionInput.value.trim();
+
+            if (!question) return;
+
+            // Add User Message
+            chatBox.innerHTML += `
+                <div class="flex justify-end">
+
+                    <div class="bg-cyan-500 text-white px-6 py-4 rounded-2xl max-w-2xl shadow-lg">
+                        ${question}
+                    </div>
+                </div>
+            `;
+
+            // Clear input
+            questionInput.value = '';
+
+            // Scroll
+            scrollToBottom();
+
+            // Show loading
+            loading.classList.remove('hidden');
+
+            // Form Data
+            const formData = new FormData();
+
+            formData.append('question', question);
+
+            formData.append(
+                'csrfmiddlewaretoken',
+                document.querySelector('[name=csrfmiddlewaretoken]').value
+            );
+
+            try {
+
+                // API Request
+                const response = await fetch('/api/chat/', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                loading.classList.add('hidden');
+
+                // Error handling
+                if (data.error) {
+
+                    chatBox.innerHTML += `
+                        <div class="flex justify-start">
+
+                            <div class="bg-red-500/10 border border-red-500 px-6 py-5 rounded-2xl max-w-3xl">
+
+                                <p class="text-red-400 font-semibold">
+                                    ${data.error}
+                                </p>
+                            </div>
+                        </div>
+                    `;
+
+                    scrollToBottom();
+
+                    return;
+                }
+
+                // Sources HTML
+                let sourcesHTML = '';
+
+                if (data.sources.length > 0) {
+
+                    sourcesHTML = `
+                        <div class="flex flex-wrap gap-2 mt-5">
+
+                            ${data.sources.map(source => `
+                                <span class="bg-cyan-500/20 text-cyan-400 text-sm px-3 py-1 rounded-lg">
+                                    ${source}
+                                </span>
+                            `).join('')}
+
+                        </div>
+                    `;
+                }
+
+                // Add AI Response
+                chatBox.innerHTML += `
+                    <div class="flex justify-start">
+
+                        <div class="bg-slate-950 border border-slate-700 px-6 py-5 rounded-2xl max-w-4xl shadow-lg">
+
+                            <p class="font-semibold text-cyan-400 mb-3">
+                                ChatWithDocs AI
+                            </p>
+
+                            <p class="text-slate-200 whitespace-pre-line leading-relaxed">
+                                ${data.answer}
+                            </p>
+
+                            ${sourcesHTML}
+                        </div>
+                    </div>
+                `;
+
+                scrollToBottom();
+
+            } catch (error) {
+
+                loading.classList.add('hidden');
+
+                chatBox.innerHTML += `
+                    <div class="flex justify-start">
+
+                        <div class="bg-red-500/10 border border-red-500 px-6 py-5 rounded-2xl max-w-3xl">
+
+                            <p class="text-red-400 font-semibold">
+                                Something went wrong.
+                            </p>
+                        </div>
+                    </div>
+                `;
+
+                scrollToBottom();
+            }
+        });
+
+        // Auto scroll on load
+        scrollToBottom();
+
+        // Clear backend session on tab close
+        window.addEventListener('beforeunload', function() {
+
+            navigator.sendBeacon('/clear-session/');
+        });
+
+    </script>
 </body>
 </html>
+
+
