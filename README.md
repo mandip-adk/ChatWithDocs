@@ -156,5 +156,3 @@ Mandip Adhikari
 
 GitHub:
 https://github.com/mandip-adk
-
-```
